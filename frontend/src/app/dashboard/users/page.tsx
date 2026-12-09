@@ -149,14 +149,44 @@ export default function UsersPage() {
     });
   };
 
+  const PROJECT_GROUPS = [
+    "Full Stack",
+    "Marketing",
+    "Cyber Security",
+    "UI/UX",
+    "AI/DL",
+    "AIDS",
+  ] as const;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createUser.mutate(formData, {
-      onSuccess: () => {
-        setOpen(false);
-        setFormData({ name: "", email: "", password: "", role: "INTERN", department: "", specialId: "", phoneNo: "" });
+    if (
+      !formData.name.trim() ||
+      !formData.email.trim() ||
+      !formData.password ||
+      !formData.role ||
+      !formData.department ||
+      !formData.specialId.trim() ||
+      !formData.phoneNo.trim()
+    ) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+    createUser.mutate(
+      {
+        ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        specialId: formData.specialId.trim(),
+        phoneNo: formData.phoneNo.trim(),
       },
-    });
+      {
+        onSuccess: () => {
+          setOpen(false);
+          setFormData({ name: "", email: "", password: "", role: "INTERN", department: "", specialId: "", phoneNo: "" });
+        },
+      }
+    );
   };
 
   const users = data?.users || [];
@@ -358,18 +388,18 @@ export default function UsersPage() {
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 pt-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <Input id="name" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} placeholder="John Doe" />
+                <Label htmlFor="name">Full Name <span className="text-destructive">*</span></Label>
+                <Input id="name" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} placeholder="Aarav Sharma" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" required value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} placeholder="john@example.com" autoComplete="off" />
+                  <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
+                  <Input id="email" type="email" required value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} placeholder="aarav.sharma@example.com" autoComplete="off" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">Password <span className="text-destructive">*</span></Label>
                   <div className="relative">
-                    <Input id="password" type={showPassword ? "text" : "password"} required minLength={6} value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} placeholder="••••••••" autoComplete="new-password" className="pr-10" />
+                    <Input id="password" type={showPassword ? "text" : "password"} required minLength={8} value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} placeholder="••••••••" autoComplete="new-password" className="pr-10" />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -378,8 +408,8 @@ export default function UsersPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Role</Label>
-                  <Select value={formData.role} onValueChange={(val) => setFormData({...formData, role: val || ""})}>
+                  <Label>Role <span className="text-destructive">*</span></Label>
+                  <Select required value={formData.role} onValueChange={(val) => setFormData({...formData, role: val || ""})}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select Role" />
                     </SelectTrigger>
@@ -393,18 +423,29 @@ export default function UsersPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="department">Group (Project)</Label>
-                  <Input id="department" required value={formData.department} onChange={(e) => setFormData({...formData, department: e.target.value})} placeholder="e.g. Marketing" />
+                  <Label htmlFor="department">Group (Project) <span className="text-destructive">*</span></Label>
+                  <Select required value={formData.department} onValueChange={(val) => setFormData({...formData, department: val || ""})}>
+                    <SelectTrigger id="department">
+                      <SelectValue placeholder="Select Group (Project)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROJECT_GROUPS.map((group) => (
+                        <SelectItem key={group} value={group}>
+                          {group}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="specialId">Special ID</Label>
-                  <Input id="specialId" value={formData.specialId} onChange={(e) => setFormData({...formData, specialId: e.target.value})} placeholder="EMP-1234" />
+                  <Label htmlFor="specialId">Special ID <span className="text-destructive">*</span></Label>
+                  <Input id="specialId" required value={formData.specialId} onChange={(e) => setFormData({...formData, specialId: e.target.value})} placeholder="EMP-1024" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phoneNo">Phone Number</Label>
-                  <Input id="phoneNo" value={formData.phoneNo} onChange={(e) => setFormData({...formData, phoneNo: e.target.value})} placeholder="+1 234 567 890" />
+                  <Label htmlFor="phoneNo">Phone Number <span className="text-destructive">*</span></Label>
+                  <Input id="phoneNo" type="tel" required value={formData.phoneNo} onChange={(e) => setFormData({...formData, phoneNo: e.target.value})} placeholder="+91 98765 43210" />
                 </div>
               </div>
               <div className="flex justify-end pt-4">
