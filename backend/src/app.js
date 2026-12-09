@@ -30,7 +30,8 @@ const feedbackRoutes = require('./routes/feedback.routes')
 fastify.register(cors, { 
   origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
 })
 
 fastify.register(require('@fastify/multipart'), { 

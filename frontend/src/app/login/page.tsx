@@ -14,10 +14,8 @@ import { GoogleLogin } from '@react-oauth/google';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, googleLogin } = useAuthStore((state) => ({
-    login: state.login,
-    googleLogin: state.googleLogin,
-  }));
+  const login = useAuthStore((state) => state.login);
+  const googleLogin = useAuthStore((state) => state.googleLogin);
   const authError = useAuthStore((state) => state.error);
   const [isLoading, setIsLoading] = useState(false);
   const [identifier, setIdentifier] = useState("");

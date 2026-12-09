@@ -15,14 +15,21 @@ const start = async () => {
     const io = new Server(app.server, {
       cors: {
         origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
-        methods: ['GET', 'POST']
+        methods: ['GET', 'POST'],
+        credentials: true
       }
     });
 
     app.decorate('io', io);
 
     // Setup Redis Adapter for scalable horizontal chat
-    const pubClient = createClient({ url: process.env.REDIS_URL || 'redis://localhost:6379' });
+    const pubClient = createClient({
+      url: process.env.REDIS_URL || 'redis://localhost:6379',
+      socket: {
+        connectTimeout: 2000,
+        reconnectStrategy: (retries) => (retries > 0 ? new Error('Redis connection retries exhausted') : 200),
+      },
+    });
     const subClient = pubClient.duplicate();
     
     pubClient.on('error', (err) => app.log.warn(`Redis Pub Error: ${err.message}`));
@@ -34,6 +41,8 @@ const start = async () => {
       app.log.info('Socket.io Redis adapter connected');
     } catch (e) {
       app.log.warn('Redis not available. Socket.io falling back to memory adapter.');
+      if (pubClient.isOpen) await pubClient.disconnect().catch(() => {});
+      if (subClient.isOpen) await subClient.disconnect().catch(() => {});
     }
 
     // Register Chat events
