@@ -9,6 +9,15 @@ import { Button } from "@/components/ui/button";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { executeFileDownload } from "@/services/api";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 import {
   Table,
@@ -61,6 +70,13 @@ export default function AttendancePage() {
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [reasonDialog, setReasonDialog] = useState<{
+    open: boolean;
+    userId: number | null;
+    dateStr: string;
+    status: AttendanceStatus | null;
+    reason: string;
+  }>({ open: false, userId: null, dateStr: "", status: null, reason: "" });
   const pageSize = 10;
 
   const attendances = useMemo(() => data?.attendances || [], [data?.attendances]);
@@ -145,7 +161,39 @@ export default function AttendancePage() {
   };
 
   const handleStatusChange = (userId: number, dateStr: string, newStatus: AttendanceStatus) => {
+    if (newStatus === "Terminated" || newStatus === "Discontinued") {
+      setReasonDialog({
+        open: true,
+        userId,
+        dateStr,
+        status: newStatus,
+        reason: "",
+      });
+      return;
+    }
     markAttendance({ targetUserId: userId, date: dateStr, status: newStatus });
+  };
+
+  const handleConfirmReason = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reasonDialog.userId || !reasonDialog.status || !reasonDialog.reason.trim()) {
+      toast.error("Please enter a reason");
+      return;
+    }
+    markAttendance(
+      {
+        targetUserId: reasonDialog.userId,
+        date: reasonDialog.dateStr,
+        status: reasonDialog.status,
+        remarks: reasonDialog.reason.trim(),
+      },
+      {
+        onSuccess: () => {
+          toast.success(`Marked as ${reasonDialog.status}`);
+          setReasonDialog({ open: false, userId: null, dateStr: "", status: null, reason: "" });
+        },
+      }
+    );
   };
 
   const editableStatuses: AttendanceStatus[] = ["Present", "Absent", "Leave", "Informed", "Late", "Completed", "Terminated", "Discontinued"];
@@ -377,6 +425,47 @@ export default function AttendancePage() {
           </div>
         </div>
       )}
+
+      <Dialog
+        open={reasonDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setReasonDialog({ open: false, userId: null, dateStr: "", status: null, reason: "" });
+        }}
+      >
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Reason for {reasonDialog.status}</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for marking this member as {reasonDialog.status?.toLowerCase()}. This will be shown in the Completed & Exit tab.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleConfirmReason} className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label htmlFor="exit-reason">Reason <span className="text-destructive">*</span></Label>
+              <Input
+                id="exit-reason"
+                required
+                value={reasonDialog.reason}
+                onChange={(e) => setReasonDialog({ ...reasonDialog, reason: e.target.value })}
+                placeholder={`Enter reason for ${reasonDialog.status?.toLowerCase()}...`}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReasonDialog({ open: false, userId: null, dateStr: "", status: null, reason: "" })}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="destructive" disabled={isMarking}>
+                {isMarking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Confirm {reasonDialog.status}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 }

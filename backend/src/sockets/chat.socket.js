@@ -15,13 +15,25 @@ module.exports = (io) => {
     }
   });
 
+  const isAuthorizedForRoom = (user, room) => {
+    if (!room || typeof room !== 'string') return false;
+    if (room === 'General') return true;
+    if (room.startsWith('dm:')) {
+      const parts = room.split(':');
+      if (parts.length !== 3) return false;
+      const userIdStr = String(user.id);
+      return parts[1] === userIdStr || parts[2] === userIdStr;
+    }
+    const allowedRoom = user.department || 'General';
+    return room === allowedRoom || user.role === 'ADMIN';
+  };
+
   io.on('connection', (socket) => {
     // console.log(`New client connected: ${socket.id}`);
 
-    // User joins their department or role room
+    // User joins their department, General, or DM room
     socket.on('join_room', (room) => {
-      const allowedRoom = socket.user.department || 'General';
-      if (room === 'General' || room === allowedRoom || socket.user.role === 'ADMIN') {
+      if (isAuthorizedForRoom(socket.user, room)) {
          socket.join(room);
       } else {
          socket.emit('error', 'Unauthorized to join this room');
@@ -32,9 +44,8 @@ module.exports = (io) => {
     socket.on('send_message', (data) => {
       // Enforce server-derived room, identity, role, and timestamp
       const targetRoom = data?.room || socket.user.department || 'General';
-      const allowedRoom = socket.user.department || 'General';
 
-      if (targetRoom !== 'General' && targetRoom !== allowedRoom && socket.user.role !== 'ADMIN') {
+      if (!isAuthorizedForRoom(socket.user, targetRoom)) {
         socket.emit('error', 'Unauthorized to send message to this room');
         return;
       }

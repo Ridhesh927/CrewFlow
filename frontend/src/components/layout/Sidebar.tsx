@@ -18,7 +18,8 @@ import {
   Shield,
   BarChart3,
   Trophy,
-  MessageSquare
+  MessageSquare,
+  UserCheck
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -57,6 +58,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpen: any, 
       return [
         ...commonLinks,
         { name: "User Management", href: "/dashboard/users", icon: Users },
+        { name: "Completed & Exit", href: "/dashboard/user-status", icon: UserCheck },
         { name: "Org Chart", href: "/dashboard/org-chart", icon: Users },
         { name: "All Attendance", href: "/dashboard/attendance", icon: CalendarDays },
         { name: "Ratings Overview", href: "/dashboard/ratings", icon: Star },
@@ -70,6 +72,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpen: any, 
       return [
         ...commonLinks,
         { name: "User Management", href: "/dashboard/users", icon: Users },
+        { name: "Completed & Exit", href: "/dashboard/user-status", icon: UserCheck },
         { name: "Org Chart", href: "/dashboard/org-chart", icon: Users },
         { name: "My Team", href: "/dashboard/team", icon: Users },
         { name: "Attendance", href: "/dashboard/attendance", icon: CalendarDays },
@@ -82,6 +85,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: { isMobileOpen: any, 
       return [
         ...commonLinks,
         { name: "My Interns", href: "/dashboard/team", icon: Users },
+        { name: "Completed & Exit", href: "/dashboard/user-status", icon: UserCheck },
         { name: "Mark Attendance", href: "/dashboard/attendance", icon: CalendarDays },
         { name: "Verify Proofs", href: "/dashboard/tasks", icon: CheckSquare },
       ];

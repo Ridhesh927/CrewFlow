@@ -177,7 +177,7 @@ const getAllUsers = async (currentUserId, page = 1, limit = 50, scope = null, re
 
   const mappedUsers = users.map(u => ({
     ...u,
-    department: u.department?.name || null,
+    department: typeof u.department === 'string' ? u.department : (u.department?.name || null),
     isProtected: Boolean(u.role === 'ADMIN' && activeAdminCount <= 1),
     isLastAdmin: Boolean(u.role === 'ADMIN' && activeAdminCount <= 1)
   }));
