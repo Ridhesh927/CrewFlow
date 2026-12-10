@@ -11,12 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ChevronLeft, ChevronRight, RefreshCw, AlertCircle, Loader2, Eye } from "lucide-react";
 
 export default function AuditLogsPage() {
   useDocumentTitle("Audit Logs");
   const user = useAuthStore(state => state.user);
   const [page, setPage] = useState(1);
+  const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const limit = 20;
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -141,8 +143,20 @@ export default function AuditLogsPage() {
                         <span className="font-medium">{log.resource || '-'}</span>
                         {log.resourceId && <span className="text-muted-foreground ml-1">#{log.resourceId}</span>}
                       </TableCell>
-                      <TableCell className="max-w-[200px] truncate text-xs font-mono text-muted-foreground" title={log.details ? JSON.stringify(log.details) : undefined}>
-                        {log.details ? JSON.stringify(log.details) : '-'}
+                      <TableCell className="max-w-[220px] text-xs font-mono text-muted-foreground">
+                        {log.details ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLog(log)}
+                            className="flex items-center gap-1.5 max-w-full text-left hover:text-foreground transition-colors cursor-pointer"
+                            title="Click to view full details"
+                          >
+                            <span className="truncate">{JSON.stringify(log.details)}</span>
+                            <Eye className="h-3.5 w-3.5 shrink-0 text-primary" />
+                          </button>
+                        ) : (
+                          '-'
+                        )}
                       </TableCell>
                       <TableCell className="text-xs font-mono text-muted-foreground">
                         {log.ipAddress || '-'}
@@ -184,6 +198,40 @@ export default function AuditLogsPage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!selectedLog} onOpenChange={(open) => { if (!open) setSelectedLog(null); }}>
+        <DialogContent className="sm:max-w-[560px]">
+          <DialogHeader>
+            <DialogTitle>Audit Log Details</DialogTitle>
+            <DialogDescription>
+              {selectedLog?.action} • {selectedLog?.resource || '-'}{selectedLog?.resourceId ? ` #${selectedLog.resourceId}` : ''}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedLog && (
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                <div>
+                  <span className="font-medium text-foreground">Actor:</span>{" "}
+                  {selectedLog.user ? `${selectedLog.user.name} (${selectedLog.user.role})` : "System / Unknown"}
+                </div>
+                <div>
+                  <span className="font-medium text-foreground">Timestamp:</span>{" "}
+                  {format(new Date(selectedLog.createdAt), "PP HH:mm:ss")}
+                </div>
+                <div>
+                  <span className="font-medium text-foreground">IP Address:</span>{" "}
+                  {selectedLog.ipAddress || "-"}
+                </div>
+              </div>
+              <div className="rounded-md border bg-muted/40 p-3 max-h-[320px] overflow-auto">
+                <pre className="text-xs font-mono whitespace-pre-wrap break-words">
+                  {JSON.stringify(selectedLog.details, null, 2)}
+                </pre>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
