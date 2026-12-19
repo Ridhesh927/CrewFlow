@@ -81,7 +81,7 @@ export default function LoginPage() {
             <form onSubmit={handleStandardLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="identifier">Email or ID</Label>
-                <Input id="identifier" type="text" placeholder="m@example.com or ID" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+                <Input id="identifier" type="text" autoComplete="username" placeholder="m@example.com or ID" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -94,6 +94,7 @@ export default function LoginPage() {
                   <Input 
                     id="password" 
                     type={showPassword ? "text" : "password"} 
+                    autoComplete="current-password"
                     required 
                     value={password} 
                     onChange={(e) => setPassword(e.target.value)} 
