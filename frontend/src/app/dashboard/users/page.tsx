@@ -48,7 +48,9 @@ import { AccessDenied } from "@/components/AccessDenied";
 export default function UsersPage() {
   useDocumentTitle("User Management");
   const currentUser = useAuthStore((state) => state.user);
-  const { data, isLoading } = useGetAllUsers({ scope: "admin-management" });
+  const { data, isLoading } = useGetAllUsers(
+    currentUser?.role === "ADMIN" ? { scope: "admin-management" } : undefined
+  );
   const createUser = useCreateUser();
   const toggleStatus = useToggleUserStatus();
   const deleteUser = useDeleteUser();
