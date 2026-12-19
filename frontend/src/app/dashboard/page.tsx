@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessDenied } from "@/components/AccessDenied";
+
 import { useAuthStore } from "@/store/useAuthStore";
 import dynamic from "next/dynamic";
 
@@ -38,11 +40,20 @@ export default function DashboardPage() {
         <p className="text-muted-foreground mt-1">Here is what&apos;s happening with your team today.</p>
       </div>
 
-      {user.role === "ADMIN" && <AdminDashboard userId={user.id} />}
-      {(user.role === "SENIOR_TL" || user.role === "TL" || user.role === "CAPTAIN") && (
-        <ManagerDashboard role={user.role} userId={user.id} />
-      )}
-      {user.role === "INTERN" && <InternDashboard userId={user.id} />}
+      {(() => {
+        switch (user.role) {
+          case "ADMIN":
+            return <AdminDashboard userId={user.id} />;
+          case "SENIOR_TL":
+          case "TL":
+          case "CAPTAIN":
+            return <ManagerDashboard role={user.role} userId={user.id} />;
+          case "INTERN":
+            return <InternDashboard userId={user.id} />;
+          default:
+            return <AccessDenied message="Your account role is not supported for dashboard access." />;
+        }
+      })()}
     </motion.div>
   );
 }
