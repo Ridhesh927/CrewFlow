@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -67,7 +68,7 @@ export default function LoginPage() {
         style={{ maxWidth: '448px' }}
       >
         <div className="flex flex-col items-center mb-8">
-          <img src="/favicon.png" alt="CrewFlow Logo" className="h-20 w-20 mb-4 object-contain drop-shadow-md" />
+          <Image src="/favicon.png" alt="CrewFlow Logo" width={80} height={80} priority className="h-20 w-20 mb-4 object-contain drop-shadow-md" />
           <h1 className="text-2xl font-bold tracking-tight">Intern Management System</h1>
         </div>
 
@@ -85,9 +86,9 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <a href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+                  <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative">
                   <Input 
