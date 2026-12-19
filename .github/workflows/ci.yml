@@ -24,6 +24,8 @@ jobs:
         
       - name: Build Frontend
         working-directory: ./frontend
+        env:
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID || 'ci-build-placeholder-client-id' }}
         run: npm run build
 
   backend-build:

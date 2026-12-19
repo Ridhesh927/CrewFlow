@@ -221,8 +221,8 @@ export default function UsersPage() {
     setCurrentPage(1);
   }, [departmentFilter, roleFilter, statusFilter, pointsSort, searchQuery]);
 
-  if (currentUser && currentUser.role !== "ADMIN") {
-    return <AccessDenied message="You do not have permission to access User Management. This page is restricted to administrators." />;
+  if (currentUser && !["ADMIN", "SENIOR_TL", "TL"].includes(currentUser.role)) {
+    return <AccessDenied message="You do not have permission to access User Management. This page is restricted to administrators and team leaders." />;
   }
 
   return (
