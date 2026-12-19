@@ -65,9 +65,25 @@ module.exports = (io) => {
 
     // Handle announcements
     socket.on('send_announcement', (data) => {
-      // data: { title, content, targetRole, targetDepartment }
-      // Broadcast to everyone (or specific room)
-      io.emit('receive_announcement', data);
+      if (!['ADMIN', 'SENIOR_TL', 'TL'].includes(socket.user.role)) {
+        socket.emit('error', 'Unauthorized to broadcast announcements');
+        return;
+      }
+      if (!data || typeof data.title !== 'string' || !data.title.trim() || typeof data.content !== 'string' || !data.content.trim()) {
+        socket.emit('error', 'Invalid announcement payload');
+        return;
+      }
+      const verifiedAnnouncement = {
+        title: data.title.trim(),
+        content: data.content.trim(),
+        targetRole: typeof data.targetRole === 'string' ? data.targetRole : null,
+        targetDepartment: typeof data.targetDepartment === 'string' ? data.targetDepartment : null,
+        senderId: socket.user.id,
+        senderName: socket.user.name || socket.user.email || 'User',
+        senderRole: socket.user.role,
+        timestamp: new Date().toISOString(),
+      };
+      io.emit('receive_announcement', verifiedAnnouncement);
     });
 
     socket.on('disconnect', () => {
