@@ -1,7 +1,11 @@
 const nodemailer = require('nodemailer');
 
-// For development, we use streamTransport to just mock the email.
-// In production, configure SMTP using process.env
+// For development/test, we use streamTransport to mock email delivery.
+// In production, require SMTP_HOST and fail closed if it is missing.
+if (process.env.NODE_ENV === 'production' && !process.env.SMTP_HOST) {
+  throw new Error('FATAL: SMTP_HOST must be configured in production.');
+}
+
 const transporter = nodemailer.createTransport(
   process.env.SMTP_HOST
     ? {
