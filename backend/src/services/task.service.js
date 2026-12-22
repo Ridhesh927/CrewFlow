@@ -76,12 +76,19 @@ const createTask = async (taskData) => {
     select: { id: true }
   });
 
-  for (const u of targetUsers) {
-    await notificationService.createNotification(
-      u.id,
-      'INFO',
-      `A new task has been assigned to you: "${task.title}"`
-    );
+  if (targetUsers.length > 0) {
+    const message = `A new task has been assigned to you: "${task.title}"`;
+    setImmediate(() => {
+      prisma.notification.createMany({
+        data: targetUsers.map((u) => ({
+          userId: u.id,
+          type: 'INFO',
+          message,
+        })),
+      }).catch((err) => {
+        console.error('Failed to fan out task notifications:', err.message);
+      });
+    });
   }
 
   return task;
