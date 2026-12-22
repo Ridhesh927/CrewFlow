@@ -105,6 +105,8 @@ model Rating {
   comments  String
   month     String
   createdAt DateTime @default(now())
+
+  @@unique([raterId, userId, month])
 }
 
 enum Role {

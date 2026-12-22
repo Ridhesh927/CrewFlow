@@ -103,26 +103,37 @@ const createRating = async (ratingData, rater) => {
     throw new ApiError(409, `A rating has already been submitted for this user for ${month}`);
   }
 
-  const newRating = await prisma.rating.create({
-    data: {
-      userId: parseInt(userId),
-      raterId,
-      rating: ratingNum,
-      comments,
-      month
-    },
-    include: {
-      user: { select: { id: true, name: true, email: true, role: true, department: true } },
-      rater: { select: { id: true, name: true, role: true } }
-    }
-  });
-
-  // Award points based on rating (e.g., 10 points per star)
   const pointsToAward = ratingNum * 10;
-  await prisma.user.update({
-    where: { id: parseInt(userId) },
-    data: { points: { increment: pointsToAward } }
-  });
+  let newRating;
+  try {
+    newRating = await prisma.$transaction(async (tx) => {
+      const created = await tx.rating.create({
+        data: {
+          userId: parseInt(userId),
+          raterId,
+          rating: ratingNum,
+          comments,
+          month
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true, role: true, department: true } },
+          rater: { select: { id: true, name: true, role: true } }
+        }
+      });
+
+      await tx.user.update({
+        where: { id: parseInt(userId) },
+        data: { points: { increment: pointsToAward } }
+      });
+
+      return created;
+    });
+  } catch (err) {
+    if (err.code === 'P2002') {
+      throw new ApiError(409, `A rating has already been submitted for this user for ${month}`);
+    }
+    throw err;
+  }
 
   await notificationService.createNotification(
     newRating.userId,
