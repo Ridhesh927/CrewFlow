@@ -44,13 +44,23 @@ const sendPasswordResetEmail = async (toEmail, resetToken) => {
   }
 };
 
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 const sendNotificationEmail = async (toEmail, type, message) => {
+  const safeType = escapeHtml(type);
+  const safeMessage = escapeHtml(message);
   const mailOptions = {
     from: '"CrewFlow Notifications" <noreply@crewflow.com>',
     to: toEmail,
     subject: `New Notification: ${type}`,
     text: `You have a new ${type} notification from CrewFlow:\n\n${message}\n\nLogin to your dashboard to view more details.`,
-    html: `<h3>New Notification (${type})</h3><p>${message}</p><p><a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard">Login to Dashboard</a></p>`,
+    html: `<h3>New Notification (${safeType})</h3><p>${safeMessage}</p><p><a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard">Login to Dashboard</a></p>`,
   };
 
   try {
