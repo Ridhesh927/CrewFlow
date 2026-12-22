@@ -12,8 +12,12 @@ async function authRoutes(fastify, options) {
     },
     preHandler: [validate(loginSchema)] 
   }, authController.login)
-  fastify.post('/google-login', authController.googleLogin)
-  fastify.post('/refresh', authController.refresh)
+  fastify.post('/google-login', {
+    config: { rateLimit: { max: 10, timeWindow: '15 minutes' } }
+  }, authController.googleLogin)
+  fastify.post('/refresh', {
+    config: { rateLimit: { max: 20, timeWindow: '15 minutes' } }
+  }, authController.refresh)
   fastify.post('/logout', authController.logout)
   fastify.post('/change-password', { preValidation: [fastify.authenticate], preHandler: [validate(changePasswordSchema)] }, authController.changePassword)
   
@@ -23,6 +27,7 @@ async function authRoutes(fastify, options) {
   }, authController.forgotPassword)
   
   fastify.post('/reset-password', {
+    config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
     preHandler: [validate(resetPasswordSchema)]
   }, authController.resetPassword)
 }
