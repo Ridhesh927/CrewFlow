@@ -1,13 +1,29 @@
 const prisma = require('../prismaClient');
 const ApiError = require('../plugins/ApiError');
 
+const MAX_LEAVE_DAYS = 60;
+
 const createLeaveRequest = async (userId, startDate, endDate, reason) => {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new ApiError(400, 'Invalid startDate or endDate');
+  }
+  if (start > end) {
+    throw new ApiError(400, 'startDate must be on or before endDate');
+  }
+  const diffDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  if (diffDays > MAX_LEAVE_DAYS) {
+    throw new ApiError(400, `Leave duration cannot exceed ${MAX_LEAVE_DAYS} days`);
+  }
+
   const leaveRequest = await prisma.leaveRequest.create({
     data: {
       userId,
-      startDate: new Date(startDate),
-      endDate: new Date(endDate),
-      reason
+      startDate: start,
+      endDate: end,
+      reason: typeof reason === 'string' ? reason.trim() : reason
     }
   });
 
