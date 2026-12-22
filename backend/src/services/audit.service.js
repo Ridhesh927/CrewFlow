@@ -10,9 +10,10 @@ const prisma = require('../prismaClient');
  * @param {Object} [params.details] Any additional details
  * @param {string} [params.ipAddress] IP address of the requester
  */
-const logAction = async ({ userId, action, resource, resourceId, details, ipAddress }) => {
+const logAction = async ({ userId, action, resource, resourceId, details, ipAddress, tx = null, strict = false }) => {
   try {
-    await prisma.auditLog.create({
+    const db = tx || prisma;
+    await db.auditLog.create({
       data: {
         userId: userId || null,
         action,
@@ -24,6 +25,9 @@ const logAction = async ({ userId, action, resource, resourceId, details, ipAddr
     });
   } catch (error) {
     console.error('Failed to write audit log:', error);
+    if (strict || tx) {
+      throw error;
+    }
   }
 };
 
