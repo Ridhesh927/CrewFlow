@@ -150,9 +150,10 @@ const refresh = async (currentRefreshToken, fastifyJwt) => {
   try {
     const decoded = jwt.verify(currentRefreshToken, process.env.JWT_REFRESH_SECRET);
     
-    // Check if the hashed refresh token is valid in Redis
-    const tokenStatus = await redis.get(`refresh_token:${decoded.id}:${hashRefreshToken(currentRefreshToken)}`);
-    if (!tokenStatus) {
+    // Atomically consume the old refresh token so concurrent requests cannot reuse it
+    const oldKey = `refresh_token:${decoded.id}:${hashRefreshToken(currentRefreshToken)}`;
+    const consumed = await redis.del(oldKey);
+    if (!consumed) {
       throw new ApiError(401, 'Invalid or expired refresh token in session');
     }
 
@@ -168,8 +169,7 @@ const refresh = async (currentRefreshToken, fastifyJwt) => {
     // Generate new tokens
     const { accessToken, refreshToken } = generateTokens(user, fastifyJwt);
 
-    // Replace old refresh token with new one in Redis
-    await redis.del(`refresh_token:${decoded.id}:${hashRefreshToken(currentRefreshToken)}`);
+    // Store new refresh token in Redis
     await redis.set(`refresh_token:${decoded.id}:${hashRefreshToken(refreshToken)}`, 'active', 'EX', 7 * 24 * 60 * 60);
 
     const userWithoutPassword = { ...user, department: user.department };
