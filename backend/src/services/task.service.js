@@ -159,6 +159,28 @@ const fillTaskSheet = async (internId, parts) => {
   const taskId = parseInt(fields.taskId);
   if (!taskId) throw new ApiError(400, 'taskId is required');
 
+  const task = await prisma.task.findUnique({ where: { id: taskId } });
+  if (!task) {
+    throw new ApiError(404, 'Task not found');
+  }
+  if (task.status !== 'Active') {
+    throw new ApiError(400, 'Task is no longer active');
+  }
+  if (task.deadline && new Date() > new Date(task.deadline)) {
+    throw new ApiError(400, 'Task submission deadline has passed');
+  }
+
+  const intern = await prisma.user.findUnique({
+    where: { id: internId },
+    include: { department: true }
+  });
+  if (!intern || !intern.isActive) {
+    throw new ApiError(403, 'User is not eligible to submit proofs');
+  }
+  if (task.targetAudience && task.targetAudience !== 'All' && intern.department !== task.targetAudience) {
+    throw new ApiError(403, 'You are not in the target audience for this task');
+  }
+
   let completedSubTasks;
   try {
     completedSubTasks = fields.completedSubTasks ? JSON.parse(fields.completedSubTasks) : [];
