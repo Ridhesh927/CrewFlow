@@ -365,6 +365,13 @@ const updateUser = async (targetUserId, data, requester) => {
     throw new ApiError(403, 'Unauthorized to update users');
   }
 
+  if (requester.role !== 'ADMIN') {
+    const isSubordinate = await checkUserHierarchy(requester.id, targetUserId);
+    if (!isSubordinate) {
+      throw new ApiError(403, 'You can only update users within your management hierarchy');
+    }
+  }
+
   const updateData = {};
   if (name) updateData.name = name;
   if (department) updateData.department = department;
