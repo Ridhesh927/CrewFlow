@@ -130,6 +130,11 @@ const fillTaskSheet = async (internId, parts) => {
 
   for await (const part of parts) {
     if (part.file) {
+      const allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (!allowedImageMimes.includes(part.mimetype)) {
+        part.file.resume();
+        throw new ApiError(400, 'Invalid proof file type. Only JPEG, PNG, WEBP, and GIF images are allowed.');
+      }
       // Upload image to Cloudinary
       const uploadResult = await new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(

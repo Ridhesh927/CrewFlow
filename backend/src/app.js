@@ -37,7 +37,8 @@ fastify.register(cors, {
 fastify.register(require('@fastify/multipart'), { 
   attachFieldsToBody: false,
   limits: {
-    fileSize: 10485760 // 10MB limit specifically for files
+    fileSize: 10485760, // 10MB limit specifically for files
+    files: 1
   } 
 })
 if (!process.env.COOKIE_SECRET) {
