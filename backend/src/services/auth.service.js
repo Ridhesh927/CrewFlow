@@ -10,6 +10,8 @@ if (!process.env.JWT_REFRESH_SECRET) {
   throw new Error('FATAL: JWT_REFRESH_SECRET environment variable is not defined.');
 }
 
+const hashRefreshToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
 const generateTokens = (user, fastifyJwt) => {
   const accessToken = fastifyJwt.sign({ id: user.id, role: user.role }, { expiresIn: '15m' });
   
@@ -54,8 +56,8 @@ const login = async (identifier, password, fastifyJwt) => {
 
   const { accessToken, refreshToken } = generateTokens(user, fastifyJwt);
   
-  // Store refresh token in Redis with a 7-day expiration
-  await redis.set(`refresh_token:${user.id}:${refreshToken}`, 'active', 'EX', 7 * 24 * 60 * 60);
+  // Store hashed refresh token in Redis with a 7-day expiration
+  await redis.set(`refresh_token:${user.id}:${hashRefreshToken(refreshToken)}`, 'active', 'EX', 7 * 24 * 60 * 60);
   
   const userWithoutPassword = { ...user, department: user.department };
   delete userWithoutPassword.password;
@@ -100,7 +102,7 @@ const googleLogin = async (idToken, fastifyJwt) => {
   }
 
   const { accessToken, refreshToken } = generateTokens(user, fastifyJwt);
-  await redis.set(`refresh_token:${user.id}:${refreshToken}`, 'active', 'EX', 7 * 24 * 60 * 60);
+  await redis.set(`refresh_token:${user.id}:${hashRefreshToken(refreshToken)}`, 'active', 'EX', 7 * 24 * 60 * 60);
 
   const userWithoutPassword = { ...user, department: user.department };
   delete userWithoutPassword.password;
@@ -148,8 +150,8 @@ const refresh = async (currentRefreshToken, fastifyJwt) => {
   try {
     const decoded = jwt.verify(currentRefreshToken, process.env.JWT_REFRESH_SECRET);
     
-    // Check if the refresh token is valid in Redis
-    const tokenStatus = await redis.get(`refresh_token:${decoded.id}:${currentRefreshToken}`);
+    // Check if the hashed refresh token is valid in Redis
+    const tokenStatus = await redis.get(`refresh_token:${decoded.id}:${hashRefreshToken(currentRefreshToken)}`);
     if (!tokenStatus) {
       throw new ApiError(401, 'Invalid or expired refresh token in session');
     }
@@ -167,8 +169,8 @@ const refresh = async (currentRefreshToken, fastifyJwt) => {
     const { accessToken, refreshToken } = generateTokens(user, fastifyJwt);
 
     // Replace old refresh token with new one in Redis
-    await redis.del(`refresh_token:${decoded.id}:${currentRefreshToken}`);
-    await redis.set(`refresh_token:${decoded.id}:${refreshToken}`, 'active', 'EX', 7 * 24 * 60 * 60);
+    await redis.del(`refresh_token:${decoded.id}:${hashRefreshToken(currentRefreshToken)}`);
+    await redis.set(`refresh_token:${decoded.id}:${hashRefreshToken(refreshToken)}`, 'active', 'EX', 7 * 24 * 60 * 60);
 
     const userWithoutPassword = { ...user, department: user.department };
     delete userWithoutPassword.password;
@@ -246,7 +248,7 @@ const resetPassword = async (token, newPassword) => {
 
 const logout = async (userId, refreshToken) => {
   if (userId && refreshToken) {
-    await redis.del(`refresh_token:${userId}:${refreshToken}`);
+    await redis.del(`refresh_token:${userId}:${hashRefreshToken(refreshToken)}`);
   }
 };
 
