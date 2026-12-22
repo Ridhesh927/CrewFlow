@@ -228,31 +228,32 @@ const getPendingProofs = async (user) => {
 };
 
 const approveProof = async (proofId) => {
-  const existingProof = await prisma.proof.findUnique({
-    where: { id: proofId }
-  });
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.proof.updateMany({
+      where: { id: proofId, status: 'Pending' },
+      data: { status: 'Approved' }
+    });
 
-  if (!existingProof) {
-    throw new ApiError(404, 'Proof not found');
-  }
+    if (updated.count === 0) {
+      const existingProof = await tx.proof.findUnique({ where: { id: proofId } });
+      if (!existingProof) {
+        throw new ApiError(404, 'Proof not found');
+      }
+      throw new ApiError(400, `Proof is already ${existingProof.status.toLowerCase()}`);
+    }
 
-  if (existingProof.status === 'Approved') {
-    throw new ApiError(400, 'Proof is already approved');
-  }
-
-  const [proof] = await prisma.$transaction([
-    prisma.proof.update({
+    const proof = await tx.proof.findUnique({
       where: { id: proofId },
-      data: { status: 'Approved' },
       include: { task: { select: { title: true } } }
-    }),
-    prisma.user.update({
-      where: { id: existingProof.internId },
-      data: { points: { increment: 10 } }
-    })
-  ]);
+    });
 
-  return proof;
+    await tx.user.update({
+      where: { id: proof.internId },
+      data: { points: { increment: 10 } }
+    });
+
+    return proof;
+  });
 };
 
 const rejectProof = async (proofId) => {
