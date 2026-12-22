@@ -34,13 +34,8 @@ const sendPasswordResetEmail = async (toEmail, resetToken) => {
   try {
     const info = await transporter.sendMail(mailOptions);
     
-    // Log the link so developers can click it
-    console.log('\n=======================================');
-    console.log('📧 MOCK EMAIL SENT (DEVELOPMENT MODE)');
-    console.log(`To: ${toEmail}`);
-    console.log(`Subject: ${mailOptions.subject}`);
-    console.log(`Reset Link: ${resetLink}`);
-    console.log('=======================================\n');
+    // Log non-sensitive confirmation without exposing raw reset tokens/URLs
+    console.log(`📧 Password reset email dispatched to ${toEmail} (messageId: ${info?.messageId || 'n/a'})`);
     
     return info;
   } catch (error) {
