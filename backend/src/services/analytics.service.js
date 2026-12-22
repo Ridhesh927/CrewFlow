@@ -184,6 +184,8 @@ const getTrendsAnalytics = async (targetUserId, requester) => {
   return { trends };
 };
 
+const MAX_EXPORT_ROWS = 5000;
+
 const exportAttendanceCsv = async (requester, startDate, endDate) => {
   const { role, department } = requester;
   
@@ -207,7 +209,8 @@ const exportAttendanceCsv = async (requester, startDate, endDate) => {
     include: {
       user: { select: { name: true, email: true, department: true } }
     },
-    orderBy: { date: 'desc' }
+    orderBy: { date: 'desc' },
+    take: MAX_EXPORT_ROWS
   });
 
   const data = attendances.map(a => ({
@@ -238,7 +241,8 @@ const exportRatingsCsv = async (requester) => {
       user: { select: { name: true, email: true, department: true } },
       rater: { select: { name: true } }
     },
-    orderBy: { createdAt: 'desc' }
+    orderBy: { createdAt: 'desc' },
+    take: MAX_EXPORT_ROWS
   });
 
   const data = ratings.map(r => ({
