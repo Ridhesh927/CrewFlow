@@ -429,11 +429,24 @@ const bulkUpdateDepartment = async (userIds, newDepartment, requesterId) => {
     throw new ApiError(400, 'Invalid user IDs');
   }
 
+  const requester = await prisma.user.findUnique({
+    where: { id: requesterId },
+    select: { id: true, role: true, isActive: true }
+  });
+  if (!requester || !requester.isActive || requester.role !== 'ADMIN') {
+    throw new ApiError(403, 'Only active administrators can perform bulk department updates');
+  }
+
+  const dept = await prisma.department.findUnique({ where: { name: newDepartment } });
+  if (!dept) {
+    throw new ApiError(404, `Department '${newDepartment}' not found`);
+  }
+
   const { count } = await prisma.user.updateMany({
     where: {
       id: { in: userIds }
     },
-    data: { department: newDepartment }
+    data: { departmentId: dept.id }
   });
 
   return { updatedCount: count };
