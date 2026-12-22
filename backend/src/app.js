@@ -48,9 +48,12 @@ fastify.register(require('@fastify/cookie'), {
   secret: process.env.COOKIE_SECRET,
 });
 
-// Register session handling with default in-memory store
+// Register session handling (Redis-backed when REDIS_URL is configured; in-memory only for local dev/test)
 const fastifySession = require('@fastify/session');
-fastify.register(fastifySession, {
+if (process.env.NODE_ENV === 'production' && !process.env.REDIS_URL) {
+  throw new Error('FATAL: REDIS_URL must be configured for session storage in production.');
+}
+const sessionOptions = {
   secret: process.env.COOKIE_SECRET,
   cookie: {
     httpOnly: true,
@@ -58,7 +61,29 @@ fastify.register(fastifySession, {
     sameSite: 'strict',
     maxAge: 24 * 60 * 60 * 1000 // 1 day
   }
-});
+};
+if (process.env.REDIS_URL) {
+  const redis = require('./config/redis');
+  sessionOptions.store = {
+    set: (sessionId, session, callback) => {
+      const ttl = Math.ceil((session?.cookie?.maxAge || 86400000) / 1000);
+      redis.set(`sess:${sessionId}`, JSON.stringify(session), 'EX', ttl)
+        .then(() => callback(null))
+        .catch((err) => callback(err));
+    },
+    get: (sessionId, callback) => {
+      redis.get(`sess:${sessionId}`)
+        .then((data) => callback(null, data ? JSON.parse(data) : null))
+        .catch((err) => callback(err));
+    },
+    destroy: (sessionId, callback) => {
+      redis.del(`sess:${sessionId}`)
+        .then(() => callback(null))
+        .catch((err) => callback(err));
+    }
+  };
+}
+fastify.register(fastifySession, sessionOptions);
 
 fastify.register(require('@fastify/helmet'), { global: true })
 fastify.register(require('@fastify/rate-limit'), {
