@@ -18,7 +18,7 @@ const logAction = async ({ userId, action, resource, resourceId, details, ipAddr
         action,
         resource,
         resourceId: resourceId || null,
-        details: details || null,
+        details: details ? sanitizeDetails(details) : null,
         ipAddress: ipAddress || null
       }
     });

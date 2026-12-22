@@ -300,12 +300,13 @@ const deleteUser = async (userId, requester) => {
   });
 
   if (requester) {
+    const { password, ...safeSnapshot } = userToRestore;
     await auditService.logAction({
       userId: requester.id,
       action: 'USER_DELETED',
       resource: 'User',
       resourceId: userId,
-      details: { snapshot: userToRestore }
+      details: { snapshot: safeSnapshot }
     });
   }
 };
