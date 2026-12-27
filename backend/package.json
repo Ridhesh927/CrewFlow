@@ -41,7 +41,8 @@
     "nodemailer": "^9.0.5",
     "pdfkit": "^0.20.1",
     "redis": "^6.2.1",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.8.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
