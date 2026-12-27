@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Loader2, Plus, Users as UsersIcon, Eye, EyeOff, MoreHorizontal, Trash2, Power, Search, UserCog, Upload } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
-import { useGetAllUsers, useCreateUser, useToggleUserStatus, useDeleteUser, usePromoteUser, useUpdateUser, useBulkUpdateDepartment, useBulkUploadUsers, UserRole } from "@/hooks/useUsers";
+import { useGetAllUsers, useCreateUser, useToggleUserStatus, useDeleteUser, usePromoteUser, useUpdateUser, useBulkUpdateDepartment, useBulkUploadUsers, useAdminChangeUserPassword, UserRole } from "@/hooks/useUsers";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { toast } from "sonner";
 
@@ -56,11 +56,12 @@ export default function UsersPage() {
   const deleteUser = useDeleteUser();
   const promoteUser = usePromoteUser();
   const updateUser = useUpdateUser();
-  const isMutating = deleteUser.isPending || promoteUser.isPending || updateUser.isPending || toggleStatus.isPending;
+  const changeUserPassword = useAdminChangeUserPassword();
+  const isMutating = deleteUser.isPending || promoteUser.isPending || updateUser.isPending || toggleStatus.isPending || changeUserPassword.isPending;
   const [open, setOpen] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{ 
     isOpen: boolean; 
-    type: 'delete' | 'status' | 'editRole' | 'editUser' | null; 
+    type: 'delete' | 'status' | 'editRole' | 'editUser' | 'changePassword' | null; 
     user: any | null; 
     newRole: UserRole | "";
     editData: any;
@@ -539,6 +540,12 @@ export default function UsersPage() {
                             <UserCog className="mr-2 h-4 w-4" />
                             Edit User
                           </DropdownMenuItem>
+                          {(currentUser?.role === 'ADMIN' || currentUser?.role === 'SENIOR_TL') && (
+                            <DropdownMenuItem onClick={() => setConfirmDialog({ isOpen: true, type: 'changePassword', user: u, newRole: u.role, editData: { newPassword: "" } })}>
+                              <UserCog className="mr-2 h-4 w-4" />
+                              Change Password
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem onClick={() => setConfirmDialog({ isOpen: true, type: 'editRole', user: u, newRole: u.role, editData: {} })}>
                             <UserCog className="mr-2 h-4 w-4" />
                             Edit Role
@@ -586,6 +593,7 @@ export default function UsersPage() {
               {confirmDialog.type === 'delete' ? 'Delete Account' 
                 : confirmDialog.type === 'editRole' ? 'Edit User Role' 
                 : confirmDialog.type === 'editUser' ? 'Edit User Details'
+                : confirmDialog.type === 'changePassword' ? 'Change User Password'
                 : (confirmDialog.user?.isActive ? 'Disable Account' : 'Enable Account')}
             </DialogTitle>
             <DialogDescription>
@@ -595,6 +603,8 @@ export default function UsersPage() {
                 ? `Change the role for ${confirmDialog.user?.name}. Note: Your own role determines which roles you can assign.`
                 : confirmDialog.type === 'editUser'
                 ? `Update details for ${confirmDialog.user?.name}.`
+                : confirmDialog.type === 'changePassword'
+                ? `Set a new password for ${confirmDialog.user?.name}.`
                 : `Are you sure you want to ${confirmDialog.user?.isActive ? 'disable' : 'enable'} ${confirmDialog.user?.name}'s account?`}
             </DialogDescription>
           </DialogHeader>
@@ -614,6 +624,18 @@ export default function UsersPage() {
                   <SelectItem value="INTERN">Intern</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+          )}
+
+          {confirmDialog.type === 'changePassword' && (
+            <div className="py-4 space-y-2">
+              <Label>New Password</Label>
+              <Input
+                type="password"
+                placeholder="Min 8 chars, upper, lower, number, special"
+                value={confirmDialog.editData?.newPassword || ""}
+                onChange={(e) => setConfirmDialog({ ...confirmDialog, editData: { ...confirmDialog.editData, newPassword: e.target.value } })}
+              />
             </div>
           )}
 
@@ -674,6 +696,15 @@ export default function UsersPage() {
                   promoteUser.mutate({ id: confirmDialog.user.id, newRole: confirmDialog.newRole }, {
                     onSuccess: () => setConfirmDialog({ isOpen: false, type: null, user: null, newRole: "", editData: {} })
                   });
+                } else if (confirmDialog.type === 'changePassword') {
+                  if (!confirmDialog.editData?.newPassword) {
+                    toast.error("Please enter a new password");
+                    return;
+                  }
+                  changeUserPassword.mutate(
+                    { id: confirmDialog.user.id, newPassword: confirmDialog.editData.newPassword },
+                    { onSuccess: () => setConfirmDialog({ isOpen: false, type: null, user: null, newRole: "", editData: {} }) }
+                  );
                 } else if (confirmDialog.type === 'editUser') {
                   const payload = {
                     ...confirmDialog.editData,

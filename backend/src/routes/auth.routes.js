@@ -15,6 +15,9 @@ async function authRoutes(fastify, options) {
   fastify.post('/google-login', {
     config: { rateLimit: { max: 10, timeWindow: '15 minutes' } }
   }, authController.googleLogin)
+  fastify.post('/demo-login', {
+    config: { rateLimit: { max: 20, timeWindow: '15 minutes' } }
+  }, authController.demoLogin)
   fastify.post('/refresh', {
     config: { rateLimit: { max: 20, timeWindow: '15 minutes' } }
   }, authController.refresh)

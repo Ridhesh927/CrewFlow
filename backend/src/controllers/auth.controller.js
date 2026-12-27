@@ -37,6 +37,30 @@ const login = async (request, reply) => {
   }
 }
 
+const demoLogin = async (request, reply) => {
+  const { role } = request.body || {};
+  const { accessToken, refreshToken, user } = await authService.demoLogin(role, request.server.jwt);
+
+  await auditService.logAction({
+    userId: user.id,
+    action: 'DEMO_LOGIN',
+    resource: 'User',
+    resourceId: user.id,
+    details: { role },
+    ipAddress: request.ip
+  });
+
+  reply.setCookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  });
+
+  return { success: true, token: accessToken, user };
+};
+
 const changePassword = async (request, reply) => {
   const { currentPassword, newPassword } = request.body;
   const userId = request.user.id;
@@ -157,4 +181,4 @@ const googleLogin = async (request, reply) => {
   }
 };
 
-module.exports = { login, googleLogin, changePassword, refresh, logout, forgotPassword, resetPassword }
+module.exports = { login, googleLogin, demoLogin, changePassword, refresh, logout, forgotPassword, resetPassword }

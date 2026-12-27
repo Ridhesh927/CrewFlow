@@ -205,3 +205,19 @@ export function useBulkUploadUsers() {
     }
   });
 }
+
+export function useAdminChangeUserPassword() {
+  return useMutation({
+    mutationFn: ({ id, newPassword }: { id: number; newPassword: string }) =>
+      executeApiRequest(`/users/${id}/password`, {
+        method: "PATCH",
+        body: JSON.stringify({ newPassword }),
+      }),
+    onSuccess: () => {
+      toast.success("User password updated successfully");
+    },
+    onError: (err: any) => {
+      toast.error("Failed to update password", { description: err.message });
+    },
+  });
+}

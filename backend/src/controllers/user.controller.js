@@ -274,4 +274,11 @@ const bulkUploadUsers = async (request, reply) => {
   }
 }
 
-module.exports = { getDashboardData, createUser, promoteUser, getLeaderboard, getAllUsers, getMyTeam, getPotentialManagers, toggleUserStatus, deleteUser, getUserById, updateUser, updateProfile, bulkUpdateDepartment, bulkUploadUsers }
+const changeUserPassword = async (request, reply) => {
+  const userId = parseInt(request.params.id, 10);
+  const { newPassword } = request.body;
+  const result = await userService.changeUserPassword(userId, newPassword, request.user);
+  return { success: true, message: 'User password updated successfully', ...result };
+};
+
+module.exports = { getDashboardData, createUser, promoteUser, getLeaderboard, getAllUsers, getMyTeam, getPotentialManagers, toggleUserStatus, deleteUser, getUserById, updateUser, updateProfile, bulkUpdateDepartment, bulkUploadUsers, changeUserPassword }

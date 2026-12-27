@@ -2,6 +2,7 @@ const env = require('./src/env');
 const app = require('./src/app');
 require('./src/jobs/cleanupProofs');
 require('./src/jobs/weeklyReports');
+require('./src/jobs/cleanupDemoData');
 
 const { Server } = require('socket.io');
 const { createClient } = require('redis');

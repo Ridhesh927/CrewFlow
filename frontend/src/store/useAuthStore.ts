@@ -17,6 +17,7 @@ interface AuthState {
   error: string | null;
   login: (identifier: string, password: string) => Promise<boolean>;
   googleLogin: (idToken: string) => Promise<boolean>;
+  demoLogin: (role: string) => Promise<boolean>;
   logout: () => Promise<void>;
 }
 
@@ -65,6 +66,31 @@ export const useAuthStore = create<AuthState>()(
           return false;
         } catch (err: any) {
           set({ error: err.message || 'Login failed' });
+          return false;
+        }
+      },
+
+      demoLogin: async (role) => {
+        try {
+          set({ error: null });
+          const data = await executeApiRequest('/auth/demo-login', {
+            method: 'POST',
+            body: JSON.stringify({ role }),
+          });
+          if (data && data.success && data.token) {
+            localStorage.setItem('jwt_token', data.token);
+            set({
+              user: data.user,
+              token: data.token,
+              isAuthenticated: true,
+              error: null,
+            });
+            return true;
+          }
+          set({ error: data?.message || 'Demo login failed' });
+          return false;
+        } catch (err: any) {
+          set({ error: err.message || 'Demo login failed' });
           return false;
         }
       },

@@ -419,6 +419,176 @@ async function main() {
   ]
   await prisma.feedback.createMany({ data: feedbackData })
 
+  // 13. Isolated Demo Accounts (for public visitor role-picker) with full realistic data
+  console.log('🧪 Seeding isolated demo accounts & rich demo data...')
+  const demoDeptId = deptMap['MERN Stack'] || deptMap['Global Executive']
+  const demoAdmin = await prisma.user.upsert({
+    where: { email: 'demo.admin@crewflow.com' },
+    update: { name: 'Demo Admin', role: 'ADMIN', departmentId: deptMap['Global Executive'] || demoDeptId, isActive: true, points: 1000 },
+    create: {
+      name: 'Demo Admin',
+      email: 'demo.admin@crewflow.com',
+      password: hashedPassword,
+      role: 'ADMIN',
+      departmentId: deptMap['Global Executive'] || demoDeptId,
+      specialId: 'DEMO-ADM-001',
+      phoneNo: '+91 9800000001',
+      points: 1000
+    }
+  })
+
+  const demoSeniorTl = await prisma.user.upsert({
+    where: { email: 'demo.seniortl@crewflow.com' },
+    update: { name: 'Demo Senior TL', role: 'SENIOR_TL', departmentId: demoDeptId, managerId: demoAdmin.id, isActive: true, points: 750 },
+    create: {
+      name: 'Demo Senior TL',
+      email: 'demo.seniortl@crewflow.com',
+      password: hashedPassword,
+      role: 'SENIOR_TL',
+      departmentId: demoDeptId,
+      specialId: 'DEMO-STL-001',
+      phoneNo: '+91 9800000002',
+      managerId: demoAdmin.id,
+      points: 750
+    }
+  })
+
+  const demoTl = await prisma.user.upsert({
+    where: { email: 'demo.tl@crewflow.com' },
+    update: { name: 'Demo Team Lead', role: 'TL', departmentId: demoDeptId, managerId: demoSeniorTl.id, isActive: true, points: 520 },
+    create: {
+      name: 'Demo Team Lead',
+      email: 'demo.tl@crewflow.com',
+      password: hashedPassword,
+      role: 'TL',
+      departmentId: demoDeptId,
+      specialId: 'DEMO-TL-001',
+      phoneNo: '+91 9800000003',
+      managerId: demoSeniorTl.id,
+      points: 520
+    }
+  })
+
+  const demoCaptain = await prisma.user.upsert({
+    where: { email: 'demo.captain@crewflow.com' },
+    update: { name: 'Demo Captain', role: 'CAPTAIN', departmentId: demoDeptId, managerId: demoTl.id, isActive: true, points: 340 },
+    create: {
+      name: 'Demo Captain',
+      email: 'demo.captain@crewflow.com',
+      password: hashedPassword,
+      role: 'CAPTAIN',
+      departmentId: demoDeptId,
+      specialId: 'DEMO-CAP-001',
+      phoneNo: '+91 9800000004',
+      managerId: demoTl.id,
+      points: 340
+    }
+  })
+
+  const demoIntern = await prisma.user.upsert({
+    where: { email: 'demo.intern@crewflow.com' },
+    update: { name: 'Demo Intern', role: 'INTERN', departmentId: demoDeptId, managerId: demoCaptain.id, isActive: true, points: 180 },
+    create: {
+      name: 'Demo Intern',
+      email: 'demo.intern@crewflow.com',
+      password: hashedPassword,
+      role: 'INTERN',
+      departmentId: demoDeptId,
+      specialId: 'DEMO-INT-001',
+      phoneNo: '+91 9800000005',
+      managerId: demoCaptain.id,
+      points: 180
+    }
+  })
+
+  // Demo Attendance (last 7 days)
+  const demoAttRows = []
+  const demoStatuses = ['Present', 'Present', 'Late', 'Present', 'Present', 'Leave', 'Present']
+  for (let d = 0; d < 7; d++) {
+    const dt = new Date(today)
+    dt.setDate(dt.getDate() - d)
+    for (const u of [demoIntern, demoCaptain, demoTl, demoSeniorTl]) {
+      demoAttRows.push({
+        userId: u.id,
+        date: dt,
+        status: demoStatuses[d % demoStatuses.length],
+        markedBy: demoTl.id,
+        remarks: demoStatuses[d % demoStatuses.length] === 'Leave' ? 'Approved planned leave' : null
+      })
+    }
+  }
+  await prisma.attendance.createMany({ data: demoAttRows, skipDuplicates: true })
+
+  // Demo Proofs (1 Approved + 1 Pending for Demo Intern)
+  if (tasks.length >= 2) {
+    await prisma.proof.createMany({
+      data: [
+        {
+          taskId: tasks[0].id,
+          internId: demoIntern.id,
+          status: 'Approved',
+          imageUrl: 'https://placehold.co/600x400/png?text=Demo+Approved+Proof',
+          completedSubTasks: [],
+          aiVerified: true,
+          aiFlagged: false
+        },
+        {
+          taskId: tasks[1].id,
+          internId: demoIntern.id,
+          status: 'Pending',
+          imageUrl: 'https://placehold.co/600x400/png?text=Demo+Pending+Proof',
+          completedSubTasks: [],
+          aiVerified: true,
+          aiFlagged: false
+        }
+      ]
+    })
+  }
+
+  // Demo Ratings (3 months for trend charts)
+  await prisma.rating.createMany({
+    data: [
+      { userId: demoIntern.id, raterId: demoCaptain.id, rating: 4.2, comments: 'Strong start on MERN Stack tasks.', month: 'May 2026' },
+      { userId: demoIntern.id, raterId: demoCaptain.id, rating: 4.5, comments: 'Consistent delivery and clean PRs.', month: 'June 2026' },
+      { userId: demoIntern.id, raterId: demoCaptain.id, rating: 4.8, comments: 'Excellent ownership and teamwork.', month: 'July 2026' },
+      { userId: demoCaptain.id, raterId: demoTl.id, rating: 4.7, comments: 'Great mentoring of demo interns.', month: 'July 2026' }
+    ],
+    skipDuplicates: true
+  })
+
+  // Demo Leave Requests
+  await prisma.leaveRequest.createMany({
+    data: [
+      {
+        userId: demoIntern.id,
+        startDate: new Date(today.getTime() + 2 * 86400000),
+        endDate: new Date(today.getTime() + 3 * 86400000),
+        reason: 'Attending university semester examination.',
+        status: 'PENDING'
+      },
+      {
+        userId: demoCaptain.id,
+        startDate: new Date(today.getTime() - 5 * 86400000),
+        endDate: new Date(today.getTime() - 5 * 86400000),
+        reason: 'Family function out of town.',
+        status: 'APPROVED'
+      }
+    ]
+  })
+
+  // Demo Feedback
+  await prisma.feedback.createMany({
+    data: [
+      {
+        userId: demoIntern.id,
+        type: 'Suggestion',
+        subject: 'Weekly Code Review Sessions',
+        description: 'Would love a 30-minute Friday code review session with Senior TL.',
+        status: 'OPEN'
+      }
+    ]
+  })
+
   console.log('🎉 Ultra-fast bulk seeding completed successfully!')
 }
 

@@ -1,7 +1,7 @@
 const userController = require('../controllers/user.controller')
 const { requireRole, requireHierarchy } = require('../plugins/auth.middleware')
 const validate = require('../plugins/validate.middleware')
-const { createUserSchema, updateUserSchema, updateProfileSchema, promoteUserSchema } = require('../schemas/user.schema')
+const { createUserSchema, updateUserSchema, updateProfileSchema, promoteUserSchema, adminChangePasswordSchema } = require('../schemas/user.schema')
 
 async function userRoutes(fastify, options) {
   fastify.get('/leaderboard', { preValidation: [fastify.authenticate] }, userController.getLeaderboard)
@@ -28,6 +28,15 @@ async function userRoutes(fastify, options) {
       preHandler: [validate(updateProfileSchema)]
     },
     userController.updateProfile
+  )
+
+  fastify.patch(
+    '/:id/password',
+    {
+      preValidation: [fastify.authenticate, requireRole(['ADMIN', 'SENIOR_TL'])],
+      preHandler: [validate(adminChangePasswordSchema)]
+    },
+    userController.changeUserPassword
   )
 
   fastify.put(

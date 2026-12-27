@@ -246,6 +246,61 @@ const resetPassword = async (token, newPassword) => {
   return { success: true, message: 'Password has been successfully reset' };
 };
 
+const DEMO_CONFIG_BY_ROLE = {
+  ADMIN: { email: 'demo.admin@crewflow.com', name: 'Demo Admin', specialId: 'DEMO-ADM-001', dept: 'Global Executive' },
+  SENIOR_TL: { email: 'demo.seniortl@crewflow.com', name: 'Demo Senior TL', specialId: 'DEMO-STL-001', dept: 'MERN Stack' },
+  TL: { email: 'demo.tl@crewflow.com', name: 'Demo Team Lead', specialId: 'DEMO-TL-001', dept: 'MERN Stack' },
+  CAPTAIN: { email: 'demo.captain@crewflow.com', name: 'Demo Captain', specialId: 'DEMO-CAP-001', dept: 'MERN Stack' },
+  INTERN: { email: 'demo.intern@crewflow.com', name: 'Demo Intern', specialId: 'DEMO-INT-001', dept: 'MERN Stack' },
+};
+
+const demoLogin = async (role, fastifyJwt) => {
+  const cfg = DEMO_CONFIG_BY_ROLE[role];
+  if (!cfg) {
+    throw new ApiError(400, 'Invalid demo role');
+  }
+
+  let user = await prisma.user.findUnique({
+    where: { email: cfg.email },
+    include: { department: true }
+  });
+
+  if (!user) {
+    let dept = await prisma.department.findUnique({ where: { name: cfg.dept } });
+    if (!dept) {
+      dept = await prisma.department.create({
+        data: { name: cfg.dept, code: `DEMO-${role}` }
+      });
+    }
+    const hashedPassword = await argon2.hash(process.env.SEED_PASSWORD || 'password123');
+    user = await prisma.user.create({
+      data: {
+        name: cfg.name,
+        email: cfg.email,
+        password: hashedPassword,
+        role,
+        departmentId: dept.id,
+        specialId: cfg.specialId,
+        phoneNo: '+91 9800000000',
+        points: 100
+      },
+      include: { department: true }
+    });
+  }
+
+  if (!user.isActive) {
+    throw new ApiError(403, 'Demo account is disabled');
+  }
+
+  const { accessToken, refreshToken } = generateTokens(user, fastifyJwt);
+  await redis.set(`refresh_token:${user.id}:${hashRefreshToken(refreshToken)}`, 'active', 'EX', 7 * 24 * 60 * 60);
+
+  const userWithoutPassword = { ...user, department: user.department };
+  delete userWithoutPassword.password;
+
+  return { accessToken, refreshToken, user: userWithoutPassword };
+};
+
 const logout = async (userId, refreshToken) => {
   if (userId && refreshToken) {
     await redis.del(`refresh_token:${userId}:${hashRefreshToken(refreshToken)}`);
@@ -255,6 +310,7 @@ const logout = async (userId, refreshToken) => {
 module.exports = {
   login,
   googleLogin,
+  demoLogin,
   changePassword,
   refresh,
   forgotPassword,

@@ -617,6 +617,45 @@ const getPotentialManagers = async () => {
   return managers;
 };
 
+const changeUserPassword = async (targetUserId, newPassword, requester) => {
+  if (!['ADMIN', 'SENIOR_TL'].includes(requester.role)) {
+    throw new ApiError(403, 'Unauthorized to change user passwords');
+  }
+
+  const targetUser = await prisma.user.findUnique({ where: { id: targetUserId } });
+  if (!targetUser) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  if (requester.role === 'SENIOR_TL') {
+    const isSubordinate = await checkUserHierarchy(requester.id, targetUserId);
+    if (!isSubordinate) {
+      throw new ApiError(403, 'Senior TL can only change passwords for members of their own team');
+    }
+  }
+
+  const hashedPassword = await argon2.hash(newPassword);
+  await prisma.user.update({
+    where: { id: targetUserId },
+    data: { password: hashedPassword }
+  });
+
+  const keys = await redis.keys(`refresh_token:${targetUserId}:*`);
+  if (keys.length > 0) {
+    await redis.del(...keys);
+  }
+
+  await auditService.logAction({
+    userId: requester.id,
+    action: 'USER_PASSWORD_CHANGED',
+    resource: 'User',
+    resourceId: targetUserId,
+    details: { targetEmail: targetUser.email }
+  });
+
+  return { success: true };
+};
+
 module.exports = {
   getDashboardData,
   createUser,
@@ -631,6 +670,7 @@ module.exports = {
   updateUser,
   updateProfile,
   bulkUpdateDepartment,
+  changeUserPassword,
   checkUserHierarchy,
   bulkUploadUsers,
 };
