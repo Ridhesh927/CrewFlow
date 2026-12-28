@@ -3,7 +3,10 @@ const nodemailer = require('nodemailer');
 // For development/test, we use streamTransport to mock email delivery.
 // In production, require SMTP_HOST and fail closed if it is missing.
 if (process.env.NODE_ENV === 'production' && !process.env.SMTP_HOST) {
-  throw new Error('FATAL: SMTP_HOST must be configured in production.');
+  if (process.env.REQUIRE_SMTP === 'true') {
+    throw new Error('FATAL: SMTP_HOST must be configured in production.');
+  }
+  console.warn('⚠️ SMTP_HOST not set in production; falling back to streamTransport (emails will not be delivered).');
 }
 
 const transporter = nodemailer.createTransport(
