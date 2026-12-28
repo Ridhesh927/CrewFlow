@@ -80,6 +80,12 @@ if (process.env.REDIS_URL) {
       redis.del(`sess:${sessionId}`)
         .then(() => callback(null))
         .catch((err) => callback(err));
+    },
+    compareAndSet: (sessionId, session, callback) => {
+      const ttl = Math.ceil((session?.cookie?.maxAge || 86400000) / 1000);
+      redis.set(`sess:${sessionId}`, JSON.stringify(session), 'EX', ttl)
+        .then(() => callback(null, true))
+        .catch((err) => callback(err));
     }
   };
 }
