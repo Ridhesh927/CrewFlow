@@ -93,12 +93,23 @@ const createUser = async (userData, managerId) => {
       email: cleanEmail,
       password: hashedPassword,
       name,
-      department,
+      department: department
+        ? {
+            connectOrCreate: {
+              where: { name: department },
+              create: {
+                name: department,
+                code: `DPT-${Date.now().toString().slice(-6)}`
+              }
+            }
+          }
+        : undefined,
       role: role || 'INTERN',
       specialId,
       phoneNo,
       managerId
-    }
+    },
+    include: { department: true }
   });
 
   const userWithoutPassword = { ...newUser };
