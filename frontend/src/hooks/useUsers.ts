@@ -70,9 +70,13 @@ export function useCreateUser() {
         body: JSON.stringify(data),
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users", "all"] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["analytics", "team"] });
+      toast.success("User created successfully");
+    },
+    onError: (err: any) => {
+      toast.error("Failed to create user", { description: err.message });
     },
   });
 }
