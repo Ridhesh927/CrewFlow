@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrewFlow — Test Cases Report</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #131722;
+      --border: #232a3b;
+      --text: #e6eaf2;
+      --muted: #8b95a7;
+      --primary: #e11d48;
+      --green: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .tabs { display: flex; gap: 0.5rem; }
+    button.tab {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; font-weight: 500;
+    }
+    button.tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    input.search {
+      flex: 1; min-width: 220px; background: var(--card); color: var(--text);
+      border: 1px solid var(--border); padding: 0.5rem 0.85rem; border-radius: 8px;
+    }
+    table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+    th { background: #181d2b; color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; cursor: pointer; user-select: none;
+    }
+    .solved { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .incomplete { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .tier { color: var(--muted); font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CrewFlow — Test Cases</h1>
+    <p class="subtitle">Basic, Intermediate, and Hard QA & Security Test Matrix</p>
+
+    <div class="controls">
+      <div class="tabs">
+        <button class="tab active" onclick="setFilter('ALL', this)">All</button>
+        <button class="tab" onclick="setFilter('Basic', this)">Basic</button>
+        <button class="tab" onclick="setFilter('Intermediate', this)">Intermediate</button>
+        <button class="tab" onclick="setFilter('Hard', this)">Hard</button>
+      </div>
+      <input class="search" type="text" placeholder="Search ID, scenario, or status..." oninput="render(this.value)" />
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Tier</th>
+          <th>Status</th>
+          <th>Scenario</th>
+          <th>Expected Result</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const CASES = [
+      { id: "TC-B01", tier: "Basic", status: "SOLVED", scenario: "Standard Login (Admin)", expected: "Redirects to /dashboard, loads Admin Workspace, JWT stored, no CORS errors." },
+      { id: "TC-B02", tier: "Basic", status: "INCOMPLETE", scenario: "Standard Login (All Roles)", expected: "Each role loads its respective dashboard (ManagerDashboard or InternDashboard)." },
+      { id: "TC-B03", tier: "Basic", status: "SOLVED", scenario: "Client-Side Auth Navigation", expected: "Navigates smoothly via Next.js Link without full browser reload." },
+      { id: "TC-B04", tier: "Basic", status: "SOLVED", scenario: "Logout Consistency", expected: "Clears auth store/session and redirects to /login." },
+      { id: "TC-B05", tier: "Basic", status: "INCOMPLETE", scenario: "Create User (Happy Path)", expected: "User is created, appears in table with selected Group, toast confirms." },
+      { id: "TC-B06", tier: "Basic", status: "SOLVED", scenario: "Compulsory Field Validation", expected: "Form blocks submission and displays validation/toast error." },
+      { id: "TC-B07", tier: "Basic", status: "INCOMPLETE", scenario: "Senior TL / TL Access", expected: "User Management loads only users in their own team/department." },
+      { id: "TC-B08", tier: "Basic", status: "SOLVED", scenario: "Mark Daily Attendance", expected: "Status updates immediately and persists after refresh." },
+      { id: "TC-B09", tier: "Basic", status: "SOLVED", scenario: "Mark Terminated / Discontinued", expected: "Reason dialog opens; submitting saves remarks and shows in Completed & Exit." },
+      { id: "TC-B10", tier: "Basic", status: "SOLVED", scenario: "Completed & Exit Tab", expected: "Completed shows avg rating; Terminated & Discontinued show reason." },
+      { id: "TC-B11", tier: "Basic", status: "INCOMPLETE", scenario: "Submit Leave Request", expected: "POST /leaves includes leaveType and trimmed reason; status PENDING." },
+      { id: "TC-I01", tier: "Intermediate", status: "INCOMPLETE", scenario: "Intern Checklist Persistence", expected: "Checked state persists; submitted proof subtasks are disabled." },
+      { id: "TC-I02", tier: "Intermediate", status: "INCOMPLETE", scenario: "Per-Row Proof Approval", expected: "Only active row shows spinner; other rows remain unaffected." },
+      { id: "TC-I03", tier: "Intermediate", status: "INCOMPLETE", scenario: "Notification Reset on Switch", expected: "Previous user notifications clear immediately on logout." },
+      { id: "TC-I04", tier: "Intermediate", status: "INCOMPLETE", scenario: "Keyboard Accessibility (TopBar)", expected: "Notification items are focusable buttons triggered via Enter/Space." },
+      { id: "TC-I05", tier: "Intermediate", status: "INCOMPLETE", scenario: "Chat Positioning & Pagination", expected: "Side-tab chat button does not overlap Next pagination button." },
+      { id: "TC-I06", tier: "Intermediate", status: "SOLVED", scenario: "Chat Filters (All / Team / Direct)", expected: "Messages stay isolated to selected room (General, dept, or dm)." },
+      { id: "TC-I07", tier: "Intermediate", status: "INCOMPLETE", scenario: "Admin Department Switching in Chat", expected: "Admin can join and message any department room." },
+      { id: "TC-I08", tier: "Intermediate", status: "SOLVED", scenario: "Audit Log Detail Modal", expected: "Modal opens showing actor, timestamp, IP, and formatted JSON." },
+      { id: "TC-H01", tier: "Hard", status: "INCOMPLETE", scenario: "Direct URL Access by Intern", expected: "Renders AccessDenied on frontend; API returns 403." },
+      { id: "TC-H02", tier: "Hard", status: "INCOMPLETE", scenario: "Chat Hierarchy Enforcement", expected: "Direct list shows only same-dept members and higher-level roles." },
+      { id: "TC-H03", tier: "Hard", status: "INCOMPLETE", scenario: "Socket.IO Spoofing Prevention", expected: "Rejects missing JWT, unauthorized dm rooms, and intern announcements." },
+      { id: "TC-H04", tier: "Hard", status: "INCOMPLETE", scenario: "Mass Assignment Protection", expected: "Strict Zod schema rejects unknown/protected fields with 400." },
+      { id: "TC-H05", tier: "Hard", status: "INCOMPLETE", scenario: "Concurrent 401 Token Refresh", expected: "Single-flight refresh sends only one /auth/refresh request." },
+      { id: "TC-H06", tier: "Hard", status: "INCOMPLETE", scenario: "Leave Reason Whitespace Bypass", expected: ".trim().min(10) rejects whitespace-only input." },
+      { id: "TC-H07", tier: "Hard", status: "INCOMPLETE", scenario: "Unsupported Role Fallback", expected: "Renders AccessDenied instead of a blank dashboard." },
+      { id: "TC-H08", tier: "Hard", status: "INCOMPLETE", scenario: "Backend Boot Without Redis", expected: "Socket.IO Redis adapter times out and falls back to memory adapter." },
+      { id: "TC-H09", tier: "Hard", status: "INCOMPLETE", scenario: "Error Boundary Isolation", expected: "DashboardErrorBoundary catches error and calls reportClientError." }
+    ];
+
+    const STORAGE_KEY = "crewflow_test_case_statuses";
+    const savedStatuses = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    CASES.forEach(c => {
+      if (savedStatuses[c.id]) c.status = savedStatuses[c.id];
+    });
+
+    function toggleStatus(id) {
+      const item = CASES.find(c => c.id === id);
+      if (!item) return;
+      item.status = item.status === "SOLVED" ? "INCOMPLETE" : "SOLVED";
+      savedStatuses[id] = item.status;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedStatuses));
+      render(currentQuery);
+    }
+
+    let currentTier = "ALL";
+    let currentQuery = "";
+
+    function setFilter(tier, btn) {
+      currentTier = tier;
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render(currentQuery);
+    }
+
+    function render(query = "") {
+      currentQuery = query.toLowerCase();
+      const tbody = document.getElementById("tbody");
+      const filtered = CASES.filter(c => {
+        const tierOk = currentTier === "ALL" || c.tier === currentTier;
+        const textOk = !currentQuery ||
+          c.id.toLowerCase().includes(currentQuery) ||
+          c.scenario.toLowerCase().includes(currentQuery) ||
+          c.status.toLowerCase().includes(currentQuery);
+        return tierOk && textOk;
+      });
+      tbody.innerHTML = filtered.map(c => `
+        <tr>
+          <td><strong>${c.id}</strong></td>
+          <td class="tier">${c.tier}</td>
+          <td><button type="button" onclick="toggleStatus('${c.id}')" title="Click to toggle status" class="badge ${c.status === 'SOLVED' ? 'solved' : 'incomplete'}">${c.status}</button></td>
+          <td>${c.scenario}</td>
+          <td>${c.expected}</td>
+        </tr>
+      `).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>

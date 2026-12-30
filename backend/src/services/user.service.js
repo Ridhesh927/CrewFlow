@@ -185,6 +185,9 @@ const getAllUsers = async (currentUserId, page = 1, limit = 50, scope = null, re
   return mappedUsers;
 };
 
+const isDemoAccount = (user) =>
+  Boolean(user?.specialId?.startsWith('DEMO-') || user?.email?.startsWith('demo.'));
+
 const promoteUser = async (targetUserId, newRole, requesterRole) => {
   const targetUser = await prisma.user.findUnique({
     where: { id: targetUserId }
@@ -252,6 +255,9 @@ const getLeaderboard = async () => {
 const toggleUserStatus = async (userId) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new ApiError(404, 'User not found');
+  if (isDemoAccount(user)) {
+    throw new ApiError(403, 'Demo accounts cannot be disabled');
+  }
 
   if (user.role === 'ADMIN' && user.isActive) {
     const activeAdminCount = await prisma.user.count({
@@ -285,6 +291,9 @@ const deleteUser = async (userId, requester) => {
   });
 
   if (!userToRestore) throw new ApiError(404, 'User not found');
+  if (isDemoAccount(userToRestore)) {
+    throw new ApiError(403, 'Demo accounts cannot be deleted');
+  }
 
   if (userToRestore.role === 'ADMIN') {
     const activeAdminCount = await prisma.user.count({
@@ -625,6 +634,9 @@ const changeUserPassword = async (targetUserId, newPassword, requester) => {
   const targetUser = await prisma.user.findUnique({ where: { id: targetUserId } });
   if (!targetUser) {
     throw new ApiError(404, 'User not found');
+  }
+  if (isDemoAccount(targetUser)) {
+    throw new ApiError(403, 'Demo account passwords cannot be changed');
   }
 
   if (requester.role === 'SENIOR_TL') {

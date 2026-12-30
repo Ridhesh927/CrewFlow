@@ -135,7 +135,9 @@ export default function LoginPage() {
               </Button>
               {authError && (
                 <p className="text-sm text-destructive text-center mt-2">
-                  {authError}
+                  {authError === "Network Error"
+                    ? "Server is waking up (Render free tier takes 40–60s). Please wait a moment and try again."
+                    : authError}
                 </p>
               )}
             </form>
@@ -159,6 +161,9 @@ export default function LoginPage() {
             <div className="font-mono text-sm text-foreground">demo@crewflow.com</div>
             <div className="font-mono text-xs text-amber-400/90 mt-0.5">password123</div>
           </button>
+          <p className="text-[11px] text-muted-foreground mt-2.5">
+            Note: Backend is on Render free tier — first request may take 40–60s to wake up.
+          </p>
         </div>
       </motion.div>
 
